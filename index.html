@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>محاكاة الطول المحوري للعين والعدسات المصححة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #f6f8f7;
+      --bg-card: #ffffff;
+      --primary: #3b6e6c;
+      --primary-light: #e7f0ef;
+      --accent: #5c8d89;
+      --text-main: #243332;
+      --text-muted: #627573;
+      --border: #dce5e4;
+      --success: #2e7d5b;
+      --warning: #c87d32;
+    }
+
+    * { box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.6;
+    }
+
+    .container { max-width: 1050px; margin: 0 auto; }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding: 18px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.45rem; color: var(--primary); }
+    header p { margin: 0; font-size: 0.92rem; color: var(--text-muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 10px rgba(36, 51, 50, 0.03);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    canvas#benchCanvas {
+      width: 100%;
+      height: 290px;
+      background: #fbfcfc;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-align: center;
+      transition: all 0.25s ease;
+    }
+    .status-sharp { background: #e3f4ec; color: var(--success); border: 1px solid #b6e0cc; }
+    .status-blur { background: #fdf3e7; color: var(--warning); border: 1px solid #f2d5b3; }
+
+    .control-group { margin-bottom: 18px; }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 6px;
+    }
+    .val-badge {
+      background: var(--primary-light);
+      color: var(--primary);
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.88rem;
+      direction: ltr;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+    .mode-switch {
+      display: flex;
+      background: var(--bg-main);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      transition: 0.2s;
+    }
+    .mode-btn.active {
+      background: var(--bg-card);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric-box {
+      background: var(--bg-main);
+      padding: 10px;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .metric-box span { display: block; font-size: 0.78rem; color: var(--text-muted); }
+    .metric-box strong { font-size: 1.05rem; color: var(--text-main); direction: ltr; display: inline-block; }
+
+    .btn-row { display: flex; gap: 10px; }
+    button.action-btn {
+      flex: 1;
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #2f5957; }
+    .btn-secondary { background: var(--primary-light); color: var(--primary); }
+    .btn-secondary:hover { background: #d6e6e4; }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 850px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: center; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    th { background: var(--primary-light); color: var(--primary); font-weight: 700; }
+    canvas#chartCanvas {
+      width: 100%;
+      height: 250px;
+      background: #fbfcfc;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>محاكاة المنضدة البصرية: الطول المحوري للعين والعدسات المصححة</h1>
+      <p>نموذج فيزيائي تفاعلي لدراسة العلاقة بين طول العين (v) وقوة العدسة المصححة (P) بالديوبتر</p>
+    </header>
+
+    <div class="grid">
+      <!-- شاشة المحاكاة البصرية -->
+      <div class="card">
+        <h2>1. المنضدة البصرية الحية (Optical Bench)</h2>
+        <canvas id="benchCanvas" width="600" height="290"></canvas>
+        <div id="statusBanner" class="status-banner status-sharp">
+          الصورة واضحة تماماً على الشبكية (البؤرة منطبقة على الشاشة)
+        </div>
+      </div>
+
+      <!-- لوحة التحكم -->
+      <div class="card">
+        <h2>2. أدوات التحكم والقياس</h2>
+
+        <div class="mode-switch">
+          <button class="mode-btn active" id="btnIdeal" onclick="setMode('ideal')">الوضع المثالي (d = 0 cm)</button>
+          <button class="mode-btn" id="btnReal" onclick="setMode('realistic')">الوضع الواقعي (d = 1.5 cm)</button>
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>الطول المحوري للعين (v):</span>
+            <span class="val-badge" id="vLabel">10.0 cm (0.100 m)</span>
+          </div>
+          <input type="range" id="vSlider" min="7.0" max="15.0" step="0.2" value="10.0" oninput="updateSim()">
+        </div>
+
+        <div class="control-group">
+          <div class="control-header">
+            <span>قوة العدسة المصححة (P):</span>
+            <span class="val-badge" id="pLabel">0.00 D</span>
+          </div>
+          <input type="range" id="pSlider" min="-6.0" max="6.0" step="0.05" value="0.0" oninput="updateSim()">
+        </div>
+
+        <div class="metrics">
+          <div class="metric-box">
+            <span>مقلوب المسافة (1/v)</span>
+            <strong id="invVVal">10.00 m⁻¹</strong>
+          </div>
+          <div class="metric-box">
+            <span>القوة النظرية المثالية</span>
+            <strong id="theoPVal">0.00 D</strong>
+          </div>
+          <div class="metric-box">
+            <span>حالة العين المحاكاة</span>
+            <strong id="eyeCondition" style="font-size:0.88rem;">عين سليمة (Emmetropia)</strong>
+          </div>
+          <div class="metric-box">
+            <span>نسبة الانحراف / الخطأ %</span>
+            <strong id="errorVal">0.00%</strong>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="action-btn btn-secondary" onclick="autoFocus()">ضبط تلقائي للبؤرة</button>
+          <button class="action-btn btn-primary" onclick="recordData()">+ تسجيل القراءة</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <!-- جدول القراءات -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="border:none; margin:0; padding:0;">3. جدول البيانات المسجلة</h2>
+          <button class="action-btn btn-secondary" style="flex:none; padding:5px 12px; font-size:0.8rem;" onclick="clearTable()">مسح الجدول</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>v (m)</th>
+                <th>1/v (m⁻¹)</th>
+                <th>P المقاسة (D)</th>
+                <th>P النظرية (D)</th>
+                <th>الخطأ %</th>
+              </tr>
+            </thead>
+            <tbody id="dataTableBody">
+              <tr><td colspan="5" style="color:var(--text-muted);">اضبط البؤرة واضغط "تسجيل القراءة" لإضافة بيانات</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- الرسم البياني -->
+      <div class="card">
+        <h2>4. الرسم البياني الحي: P مقابل 1/v</h2>
+        <canvas id="chartCanvas" width="450" height="250"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const P_EYE = 10.0; // قوة عدسة العين الأساسية بالديوبتر (f = 10 cm = 0.1 m)
+    let mode = 'ideal';
+    let records = [];
+
+    function setMode(newMode) {
+      mode = newMode;
+      document.getElementById('btnIdeal').classList.toggle('active', mode === 'ideal');
+      document.getElementById('btnReal').classList.toggle('active', mode === 'realistic');
+      updateSim();
+    }
+
+    function getEffectivePower(P_lens) {
+      if (mode === 'ideal') return P_lens;
+      const d = 0.015; // مسافة النظارة عن العين 1.5 سم = 0.015 متر
+      return P_lens / (1 - d * P_lens);
+    }
+
+    function getRequiredLensPower(v_m) {
+      const targetEffectiveP = (1 / v_m) - P_EYE;
+      if (mode === 'ideal') return targetEffectiveP;
+      const d = 0.015;
+      // حل المعادلة: P_eff = P / (1 - d*P) => P = P_eff / (1 + d*P_eff)
+      return targetEffectiveP / (1 + d * targetEffectiveP);
+    }
+
+    function autoFocus() {
+      const v_cm = parseFloat(document.getElementById('vSlider').value);
+      const v_m = v_cm / 100;
+      let reqP = getRequiredLensPower(v_m);
+      reqP = Math.max(-6, Math.min(6, Math.round(reqP * 20) / 20));
+      document.getElementById('pSlider').value = reqP;
+      updateSim();
+    }
+
+    function updateSim() {
+      const v_cm = parseFloat(document.getElementById('vSlider').value);
+      const v_m = v_cm / 100;
+      const P_lens = parseFloat(document.getElementById('pSlider').value);
+
+      document.getElementById('vLabel').textContent = `${v_cm.toFixed(1)} cm (${v_m.toFixed(3)} m)`;
+      document.getElementById('pLabel').textContent = `${P_lens >= 0 ? '+' : ''}${P_lens.toFixed(2)} D`;
+
+      const invV = 1 / v_m;
+      const P_theo = invV - P_EYE;
+      const P_eff = getEffectivePower(P_lens);
+      const P_total = P_EYE + P_eff;
+      const focus_m = 1 / P_total;
+      const focus_cm = focus_m * 100;
+
+      document.getElementById('invVVal').textContent = `${invV.toFixed(2)} m⁻¹`;
+      document.getElementById('theoPVal').textContent = `${P_theo >= 0 ? '+' : ''}${P_theo.toFixed(2)} D`;
+
+      // حالة العين
+      const condEl = document.getElementById('eyeCondition');
+      if (Math.abs(v_cm - 10.0) < 0.15) condEl.textContent = 'عين سليمة (طبيعية)';
+      else if (v_cm > 10.0) condEl.textContent = 'قصر نظر (Myopia)';
+      else condEl.textContent = 'طول نظر (Hyperopia)';
+
+      // نسبة الخطأ مقارنة بالقيمة النظرية المثالية
+      let err = 0;
+      if (Math.abs(P_theo) > 0.05) {
+        err = Math.abs((P_lens - P_theo) / P_theo) * 100;
+      } else {
+        err = Math.abs(P_lens - P_theo) * 100;
+      }
+      document.getElementById('errorVal').textContent = `${err.toFixed(2)}%`;
+
+      // حالة وضوح الصورة
+      const diff_cm = Math.abs(focus_cm - v_cm);
+      const banner = document.getElementById('statusBanner');
+      if (diff_cm <= 0.25) {
+        banner.className = 'status-banner status-sharp';
+        banner.textContent = `الصورة واضحة تماماً على الشبكية! (نقطة التجمع عند ${focus_cm.toFixed(1)} cm)`;
+      } else if (focus_cm < v_cm) {
+        banner.className = 'status-banner status-blur';
+        banner.textContent = `صورة مشوشة: الأشعة تتجمع أمام الشبكية عند ${focus_cm.toFixed(1)} cm (تحتاج عدسة مقعرة -)`;
+      } else {
+        banner.className = 'status-banner status-blur';
+        banner.textContent = `صورة مشوشة: الأشعة تتجمع خلف الشبكية عند ${focus_cm.toFixed(1)} cm (تحتاج عدسة محدبة +)`;
+      }
+
+      drawBench(v_cm, focus_cm, P_lens);
+    }
+
+    function drawBench(v_cm, focus_cm, P_lens) {
+      const canvas = document.getElementById('benchCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const midY = canvas.height / 2;
+      const scale = 24; // بكسل لكل سم
+      const eyeX = 210;
+      const corrX = mode === 'ideal' ? eyeX - 18 : eyeX - 42;
+      const retinaX = eyeX + v_cm * scale;
+      const focusX = eyeX + Math.min(18, Math.max(3, focus_cm)) * scale;
+
+      // المحور البصري
+      ctx.strokeStyle = '#cbd6d5';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(20, midY);
+      ctx.lineTo(canvas.width - 20, midY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // رسم العدسة المصححة
+      if (Math.abs(P_lens) > 0.05) {
+        ctx.strokeStyle = '#5c8d89';
+        ctx.fillStyle = 'rgba(92, 141, 137, 0.15)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (P_lens > 0) {
+          // محدبة
+          ctx.ellipse(corrX, midY, 7, 55, 0, 0, Math.PI * 2);
+        } else {
+          // مقعرة
+          ctx.moveTo(corrX - 7, midY - 55);
+          ctx.quadraticCurveTo(corrX - 1, midY, corrX - 7, midY + 55);
+          ctx.lineTo(corrX + 7, midY + 55);
+          ctx.quadraticCurveTo(corrX + 1, midY, corrX + 7, midY - 55);
+          ctx.closePath();
+        }
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // رسم عدسة العين
+      ctx.strokeStyle = '#3b6e6c';
+      ctx.fillStyle = 'rgba(59, 110, 108, 0.22)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(eyeX, midY, 11, 62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // رسم الشاشة (الشبكية)
+      const isSharp = Math.abs(focus_cm - v_cm) <= 0.25;
+      ctx.strokeStyle = isSharp ? '#2e7d5b' : '#c87d32';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(retinaX, midY - 70);
+      ctx.lineTo(retinaX, midY + 70);
+      ctx.stroke();
+
+      // رسم الأشعة الضوئية
+      const rayOffsets = [-38, -19, 19, 38];
+      ctx.strokeStyle = '#e09f3e';
+      ctx.lineWidth = 1.8;
+
+      rayOffsets.forEach(dy => {
+        ctx.beginPath();
+        ctx.moveTo(20, midY + dy);
+        // وصول للعدسة المصححة
+        ctx.lineTo(corrX, midY + dy);
+        // انحراف بسيط بعد العدسة المصححة
+        const dyAtEye = dy * (1 - P_lens * 0.015);
+        ctx.lineTo(eyeX, midY + dyAtEye);
+        // التجمع عند البؤرة ثم الامتداد للشبكية
+        const slope = -dyAtEye / (focusX - eyeX);
+        const yAtRetina = midY + dyAtEye + slope * (retinaX - eyeX);
+        if (focusX <= retinaX) {
+          ctx.lineTo(focusX, midY);
+          ctx.lineTo(retinaX, yAtRetina);
+        } else {
+          ctx.lineTo(retinaX, yAtRetina);
+        }
+        ctx.stroke();
+      });
+
+      // نقطة البؤرة
+      ctx.fillStyle = isSharp ? '#2e7d5b' : '#d9534f';
+      ctx.beginPath();
+      ctx.arc(focusX, midY, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // تسميات توضيحية
+      ctx.fillStyle = '#243332';
+      ctx.font = '600 12px Cairo';
+      ctx.textAlign = 'center';
+      ctx.fillText('عدسة العين', eyeX, midY + 82);
+      ctx.fillText('الشبكية (v)', retinaX, midY - 78);
+      if (Math.abs(P_lens) > 0.05) {
+        ctx.fillText('المصححة', corrX, midY - 65);
+      }
+    }
+
+    function recordData() {
+      const v_cm = parseFloat(document.getElementById('vSlider').value);
+      const v_m = v_cm / 100;
+      const invV = 1 / v_m;
+      const P_lens = parseFloat(document.getElementById('pSlider').value);
+      const P_theo = invV - P_EYE;
+      const err = Math.abs(P_theo) > 0.05
+        ? Math.abs((P_lens - P_theo) / P_theo) * 100
+        : Math.abs(P_lens - P_theo) * 100;
+
+      records.push({ v_m, invV, P_lens, P_theo, err });
+      renderTable();
+      drawChart();
+    }
+
+    function clearTable() {
+      records = [];
+      renderTable();
+      drawChart();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('dataTableBody');
+      if (records.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);">اضبط البؤرة واضغط "تسجيل القراءة" لإضافة بيانات</td></tr>';
+        return;
+      }
+      tbody.innerHTML = records.map(r => `
+        <tr>
+          <td>${r.v_m.toFixed(3)}</td>
+          <td>${r.invV.toFixed(2)}</td>
+          <td style="font-weight:700; color:var(--primary);">${r.P_lens >= 0 ? '+' : ''}${r.P_lens.toFixed(2)}</td>
+          <td>${r.P_theo >= 0 ? '+' : ''}${r.P_theo.toFixed(2)}</td>
+          <td>${r.err.toFixed(2)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function drawChart() {
+      const canvas = document.getElementById('chartCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pad = 42;
+      const w = canvas.width - pad * 2;
+      const h = canvas.height - pad * 2;
+
+      // المحاور (1/v من 6 إلى 15، P من -6 إلى +6)
+      const xMin = 6, xMax = 15;
+      const yMin = -6, yMax = 6;
+
+      const toX = val => pad + ((val - xMin) / (xMax - xMin)) * w;
+      const toY = val => pad + h - ((val - yMin) / (yMax - yMin)) * h;
+
+      // شبكة خفيفة
+      ctx.strokeStyle = '#e5eceb';
+      ctx.lineWidth = 1;
+      for (let y = -6; y <= 6; y += 2) {
+        ctx.beginPath();
+        ctx.moveTo(pad, toY(y));
+        ctx.lineTo(pad + w, toY(y));
+        ctx.stroke();
+      }
+
+      // محور X عند P = 0
+      ctx.strokeStyle = '#8fa3a1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(pad, toY(0));
+      ctx.lineTo(pad + w, toY(0));
+      ctx.stroke();
+
+      // محور Y
+      ctx.beginPath();
+      ctx.moveTo(pad, pad);
+      ctx.lineTo(pad, pad + h);
+      ctx.stroke();
+
+      // الخط النظري المتقطع (P = 1/v - 10)
+      ctx.strokeStyle = '#a3b8b6';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(toX(6), toY(6 - P_EYE));
+      ctx.lineTo(toX(15), toY(15 - P_EYE));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // النقاط المسجلة
+      ctx.fillStyle = '#3b6e6c';
+      records.forEach(r => {
+        const cx = toX(r.invV);
+        const cy = toY(r.P_lens);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // تسميات المحاور
+      ctx.fillStyle = '#627573';
+      ctx.font = '11px Cairo';
+      ctx.fillText('1/v (m⁻¹)', pad + w - 20, toY(0) - 6);
+      ctx.fillText('P (D)', pad + 18, pad + 10);
+    }
+
+    updateSim();
+    drawChart();
+  </script>
+</body>
+</html>
